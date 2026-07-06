@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroScan — EEG Epilepsy Detection AI</title>
+  <meta name="description" content="AI-powered EEG signal analysis for epilepsy detection using XGBoost machine learning." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ═══════════════════ SIDEBAR ═══════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M2 18 Q6 8 10 18 Q14 28 18 18 Q22 8 26 18 Q30 28 34 18" stroke="url(#grad1)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <defs>
+            <linearGradient id="grad1" x1="0" y1="0" x2="36" y2="0" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#06b6d4"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="logo-text">NeuroScan</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-tab="dashboard" id="nav-dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a href="#" class="nav-item" data-tab="single" id="nav-single">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        <span>Single Analysis</span>
+      </a>
+      <a href="#" class="nav-item" data-tab="batch" id="nav-batch">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span>Batch Analysis</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="model-badge">
+        <div class="badge-dot"></div>
+        <span>XGBoost Model Active</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════ MAIN CONTENT ═══════════════════ -->
+  <main class="main-content">
+
+    <!-- ─── DASHBOARD TAB ─── -->
+    <section class="tab-panel active" id="tab-dashboard">
+      <!-- Hero -->
+      <div class="hero-section">
+        <div class="hero-text">
+          <div class="hero-tag">AI-Powered EEG Analysis</div>
+          <h1 class="hero-title">Epilepsy Detection<br/><span class="gradient-text">Neural Intelligence</span></h1>
+          <p class="hero-subtitle">Upload EEG signal data and receive instant AI-powered epilepsy risk assessment with clinical-grade confidence scores.</p>
+          <div class="hero-actions">
+            <button class="btn btn-primary" onclick="switchTab('single')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8z"/></svg>
+              Analyze Signal
+            </button>
+            <button class="btn btn-ghost" onclick="switchTab('batch')">
+              Batch Upload
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <canvas class="eeg-canvas" id="heroEegCanvas"></canvas>
+          <div class="hero-ring">
+            <div class="ring ring-1"></div>
+            <div class="ring ring-2"></div>
+            <div class="ring ring-3"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-value" id="statModel">XGBoost</div>
+            <div class="stat-label">Model Type</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-value" id="statFeatures">—</div>
+            <div class="stat-label">EEG Features</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-value" id="statNormal">—</div>
+            <div class="stat-label">Normal Samples</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <div class="stat-body">
+            <div class="stat-value" id="statEpilepsy">—</div>
+            <div class="stat-label">Epilepsy Samples</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="how-it-works">
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps-grid">
+          <div class="step-card">
+            <div class="step-num">01</div>
+            <h3>Upload EEG Data</h3>
+            <p>Provide a single EEG sample or upload a batch CSV file with multiple recordings.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">02</div>
+            <h3>AI Analysis</h3>
+            <p>Our XGBoost model analyzes 178 EEG features to detect epileptic patterns in milliseconds.</p>
+          </div>
+          <div class="step-card">
+            <div class="step-num">03</div>
+            <h3>Instant Results</h3>
+            <p>Receive a clear classification — Epilepsy or Non-Epilepsy — with a confidence score.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── SINGLE ANALYSIS TAB ─── -->
+    <section class="tab-panel" id="tab-single">
+      <div class="page-header">
+        <h2 class="page-title">Single EEG Analysis</h2>
+        <p class="page-subtitle">Analyze one EEG signal sample and visualize its waveform.</p>
+      </div>
+
+      <div class="two-col">
+        <!-- Left: Input -->
+        <div class="input-panel">
+          <div class="panel-card">
+            <h3 class="panel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+              Select Sample
+            </h3>
+
+            <div class="sample-controls">
+              <div class="input-group">
+                <label for="sampleIndex">Sample Index <span class="label-hint">(from test dataset)</span></label>
+                <div class="input-row">
+                  <input type="number" id="sampleIndex" min="0" placeholder="0" class="input-field" />
+                  <button class="btn btn-outline" id="btnLoadSample" onclick="loadSample()">Load</button>
+                </div>
+              </div>
+
+              <div class="divider-or"><span>or</span></div>
+
+              <button class="btn btn-secondary btn-block" id="btnRandomSample" onclick="loadRandomSample()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+                Random Sample
+              </button>
+            </div>
+
+            <div class="sample-meta" id="sampleMeta" style="display:none;">
+              <div class="meta-row">
+                <span class="meta-key">Sample Index</span>
+                <span class="meta-val" id="metaIndex">—</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">True Label</span>
+                <span class="meta-val" id="metaTrueLabel">—</span>
+              </div>
+              <div class="meta-row">
+                <span class="meta-key">Features</span>
+                <span class="meta-val" id="metaFeatures">—</span>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-block mt-16" id="btnPredict" onclick="predictSingle()" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8z"/></svg>
+              Run Prediction
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Results -->
+        <div class="result-panel">
+          <!-- EEG Chart -->
+          <div class="panel-card chart-card">
+            <h3 class="panel-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              EEG Waveform
+            </h3>
+            <div class="chart-placeholder" id="chartPlaceholder">
+              <div class="placeholder-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </div>
+              <p>Load a sample to visualize the EEG signal</p>
+            </div>
+            <div class="chart-wrapper" id="chartWrapper" style="display:none;">
+              <canvas id="eegChart"></canvas>
+            </div>
+          </div>
+
+          <!-- Prediction Result -->
+          <div class="panel-card result-card" id="resultCard" style="display:none;">
+            <h3 class="panel-title">Prediction Result</h3>
+            <div class="result-body">
+              <div class="result-gauge" id="resultGauge">
+                <svg viewBox="0 0 120 120" class="gauge-svg">
+                  <circle class="gauge-bg" cx="60" cy="60" r="50" />
+                  <circle class="gauge-fill" cx="60" cy="60" r="50" id="gaugeFill" />
+                  <text class="gauge-label" x="60" y="58" text-anchor="middle" id="gaugePercent">0%</text>
+                  <text class="gauge-sub" x="60" y="74" text-anchor="middle">confidence</text>
+                </svg>
+              </div>
+              <div class="result-info">
+                <div class="result-badge" id="resultBadge">
+                  <span id="resultLabelText">—</span>
+                </div>
+                <div class="result-stats">
+                  <div class="r-stat">
+                    <span class="r-stat-key">Epilepsy Risk</span>
+                    <span class="r-stat-val" id="rEpilepsyProb">—</span>
+                  </div>
+                  <div class="r-stat">
+                    <span class="r-stat-key">Model</span>
+                    <span class="r-stat-val">XGBoost</span>
+                  </div>
+                  <div class="r-stat">
+                    <span class="r-stat-key">True Label</span>
+                    <span class="r-stat-val" id="rTrueLabel">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── BATCH ANALYSIS TAB ─── -->
+    <section class="tab-panel" id="tab-batch">
+      <div class="page-header">
+        <h2 class="page-title">Batch EEG Analysis</h2>
+        <p class="page-subtitle">Upload a CSV file with multiple EEG recordings and analyze them all at once.</p>
+      </div>
+
+      <!-- Upload Zone -->
+      <div class="upload-zone" id="uploadZone">
+        <div class="upload-content">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="56" height="56"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <h3>Drag & Drop CSV File</h3>
+          <p>Drop your EEG data CSV here, or click to browse</p>
+          <input type="file" id="csvFileInput" accept=".csv" style="display:none;" onchange="handleFileSelect(this)" />
+          <div class="upload-actions">
+            <button class="btn btn-primary" onclick="document.getElementById('csvFileInput').click()">
+              Browse File
+            </button>
+            <button class="btn btn-outline" onclick="downloadSampleCSV()" id="btnDownloadSample">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download Sample CSV
+            </button>
+          </div>
+          <p class="upload-hint">No file? Download our sample CSV with 20 random EEG recordings to try it out.</p>
+        </div>
+        <div class="upload-overlay" id="uploadOverlay">Drop to upload</div>
+      </div>
+
+      <!-- File Info -->
+      <div class="file-info-bar" id="fileInfoBar" style="display:none;">
+        <div class="file-info-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span id="fileNameDisplay">—</span>
+          <span class="file-badge" id="fileRowsDisplay">0 rows</span>
+        </div>
+        <div class="file-info-right">
+          <button class="btn btn-primary btn-sm" id="btnBatchPredict" onclick="runBatchPrediction()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4V8z"/></svg>
+            Analyze All
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="clearBatch()">Clear</button>
+        </div>
+      </div>
+
+      <!-- Batch Summary -->
+      <div class="batch-summary" id="batchSummary" style="display:none;">
+        <div class="summary-card epilepsy-card">
+          <div class="summary-icon">⚡</div>
+          <div class="summary-body">
+            <div class="summary-val" id="sumEpilepsy">0</div>
+            <div class="summary-label">Epilepsy Detected</div>
+          </div>
+        </div>
+        <div class="summary-card normal-card">
+          <div class="summary-icon">✓</div>
+          <div class="summary-body">
+            <div class="summary-val" id="sumNormal">0</div>
+            <div class="summary-label">Normal Signals</div>
+          </div>
+        </div>
+        <div class="summary-card total-card">
+          <div class="summary-icon">∑</div>
+          <div class="summary-body">
+            <div class="summary-val" id="sumTotal">0</div>
+            <div class="summary-label">Total Analyzed</div>
+          </div>
+        </div>
+        <div class="summary-card rate-card">
+          <div class="summary-icon">%</div>
+          <div class="summary-body">
+            <div class="summary-val" id="sumRate">0%</div>
+            <div class="summary-label">Detection Rate</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch Donut Chart -->
+      <div class="batch-charts" id="batchCharts" style="display:none;">
+        <div class="panel-card donut-card">
+          <h3 class="panel-title">Distribution</h3>
+          <canvas id="donutChart" width="220" height="220"></canvas>
+        </div>
+        <div class="panel-card prob-card">
+          <h3 class="panel-title">Probability Distribution</h3>
+          <canvas id="probHistChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Batch Results Table -->
+      <div class="panel-card table-card" id="tableCard" style="display:none;">
+        <div class="table-header">
+          <h3 class="panel-title">Prediction Results</h3>
+          <div class="table-filters">
+            <button class="filter-btn active" id="filterAll" onclick="filterTable('all')">All</button>
+            <button class="filter-btn" id="filterEpilepsy" onclick="filterTable('epilepsy')">Epilepsy</button>
+            <button class="filter-btn" id="filterNormal" onclick="filterTable('normal')">Normal</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table class="results-table" id="resultsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Prediction</th>
+                <th>Epilepsy Probability</th>
+                <th>True Label</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Loading Overlay -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-spinner">
+      <svg viewBox="0 0 50 50" class="spinner-svg">
+        <circle cx="25" cy="25" r="20" fill="none" stroke="url(#spinGrad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="80 40"/>
+        <defs><linearGradient id="spinGrad"><stop offset="0%" stop-color="#a855f7"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs>
+      </svg>
+      <div class="loading-text" id="loadingText">Analyzing...</div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
